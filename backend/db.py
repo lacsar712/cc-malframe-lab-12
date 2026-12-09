@@ -89,6 +89,31 @@ CREATE TABLE IF NOT EXISTS fight_report(
   updated_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS inflate_cooldown(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cool_no TEXT NOT NULL,
+  job_no TEXT NOT NULL UNIQUE,
+  window_seconds INTEGER NOT NULL,
+  opened_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  note TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS inflate_retry(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_no TEXT NOT NULL,
+  cool_no TEXT,
+  kind TEXT NOT NULL,
+  accepted INTEGER NOT NULL,
+  reason TEXT,
+  actor TEXT,
+  created_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS release_sign(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   rel_no TEXT NOT NULL,
@@ -119,9 +144,19 @@ def now_iso() -> str:
 
 
 def connect() -> sqlite3.Connection:
-    DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    # 每次按当前环境变量解析，避免测试同进程切换 MALFRAME_DATA 时路径固化
+    data_dir = Path(os.environ.get("MALFRAME_DATA") or DATA)
+    db_path = data_dir / "malframe.sqlite3"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
+    # WAL + NORMAL：冷却窗高频排他写口下显著降低 fsync 尖峰，且读写可并发
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+    except sqlite3.DatabaseError:
+        pass
     return conn
 
 

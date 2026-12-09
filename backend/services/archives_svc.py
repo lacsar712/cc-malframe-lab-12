@@ -25,6 +25,15 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     for key in ['arc_no', 'job_no', 'inner_count', 'depth']:
         if data.get(key) in (None, ""):
             raise ValueError(f"{key}不能为空")
+    # 冷却锁：挂靠的解压单仍在冷却窗内时，归档预接不得写成正式/齐套
+    from services import cooldown_svc
+    job_no = str(data.get("job_no") or "")
+    st = cooldown_svc.state_of(job_no)
+    if st["window_open"]:
+        raise ValueError(
+            f"冷却窗未归零：{st['cool_no']} 剩余{st['remaining_seconds']}s，"
+            "归档预接被冷却锁拦截，禁止渲染可展开齐套"
+        )
     if "inner_count" in data and "inner_count" != "fixture_path":
         try:
             if data["inner_count"] not in ("", None):

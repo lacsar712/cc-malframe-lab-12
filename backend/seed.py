@@ -51,6 +51,13 @@ def seed_data() -> None:
             "INSERT INTO inflate_job(job_no, frame_no, algo, ratio, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
             ["INF-01", "FRM-01", "zlib", 2.5, "试解", "seed-inflate", "seeder", ts, ts],
         )
+        from datetime import datetime, timedelta
+        opened = datetime.fromisoformat(ts)
+        expires = (opened + timedelta(seconds=300)).isoformat(timespec="seconds")
+        conn.execute(
+            "INSERT INTO inflate_cooldown(cool_no, job_no, window_seconds, opened_at, expires_at, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ["INF-COOL-INF-01", "INF-01", 300, ts, expires, "冷却中", "seed冷却牌", "seeder", ts, ts],
+        )
         conn.execute(
             "INSERT INTO archive_expand(arc_no, job_no, inner_count, depth, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
             ["ARC-01", "INF-01", 1.0, 2.0, "待展", "seed-archive", "seeder", ts, ts],

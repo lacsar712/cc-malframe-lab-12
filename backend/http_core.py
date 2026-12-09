@@ -128,6 +128,82 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         payload = body or {}
         return json_bytes(gate.run_probe(str(payload.get("hex") or ""), str(payload.get("expect") or ""))) + (None, None, None)
 
+    # 冷却窗 INF-COOL：再解排他写口 / 三面同亮数据源 / 账实对账 / 内存红线
+    from services import cooldown_svc, mem_gate
+
+    if method == "GET" and path == "/api/cooldown/board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(cooldown_svc.board()) + (None, None, None)
+
+    if method == "GET" and path.startswith("/api/cooldown/state"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        job_no = req.query.get("job_no") or ""
+        return json_bytes(cooldown_svc.state_of(job_no)) + (None, None, None)
+
+    if method == "POST" and path == "/api/cooldown/open":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        payload = body or {}
+        try:
+            state = cooldown_svc.open_window(
+                str(payload.get("job_no") or ""),
+                int(payload.get("window_seconds") or cooldown_svc.DEFAULT_WINDOW_SECONDS),
+                u["username"],
+                str(payload.get("note") or ""),
+            )
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"state": state}) + (None, None, None)
+
+    if method == "POST" and path == "/api/cooldown/reinflate":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            res = cooldown_svc.try_reinflate(body or {}, u["username"])
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(res, res["http_status"]) + (None, None, None)
+
+    if method == "GET" and path == "/api/cooldown/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(cooldown_svc.reconcile()) + (None, None, None)
+
+    if method == "GET" and path == "/api/mem/probe":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(mem_gate.probe_snapshot()) + (None, None, None)
+
+    if method == "POST" and path == "/api/mem/probe":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        payload = body or {}
+        job_no = str(payload.get("job_no") or "")
+        rounds = max(1, min(int(payload.get("rounds") or 20), 200))
+        sampler = mem_gate.MemSampler(label="冷却窗再解拦截连续采样")
+        with sampler:
+            for i in range(rounds):
+                if job_no:
+                    cooldown_svc.try_reinflate({"job_no": job_no}, actor="mem-probe")
+                sampler.sample(f"round-{i + 1}")
+        return json_bytes(sampler.report()) + (None, None, None)
+
     if path.startswith("/api/codec/") and method == "POST":
         try:
             require_login(req)

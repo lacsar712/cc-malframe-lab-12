@@ -8,7 +8,7 @@
 </head>
 <body class="mf-shell">
 <nav class="mf-bottom"><span class="brand">畸形字节流台</span>
-<a href="/samples.html">样本入库</a><a href="/frames.html">帧解析</a><a href="/inflate.html">压缩解压</a><a href="/archives.html">归档展开</a><a href="/checksums.html">校验核验</a><a href="/reports.html">对抗报告</a><a href="/releases.html">放行签发</a>
+<a href="/samples.html">样本入库</a><a href="/frames.html">帧解析</a><a href="/inflate.html">压缩解压</a><a href="/cooldown.html">冷却窗</a><a href="/archives.html">归档展开</a><a href="/checksums.html">校验核验</a><a href="/reports.html">对抗报告</a><a href="/releases.html">放行签发</a>
 <button type="button" id="btn-logout">退出</button></nav>
   <div class="mf-main">
     <header class="mf-head">
@@ -17,10 +17,17 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
-    <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
-      <div id="data-table"></div>
-    </section>
+    <div class="card" style="display:grid;grid-template-columns:2fr 1fr;gap:14px" id="arc-layout">
+      <section>
+        <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+        <div id="data-table"></div>
+      </section>
+      <aside>
+        <h2>归档展开侧栏（预接下一层）</h2>
+        <div id="mem-box" class="muted" style="margin-bottom:10px">内存指示加载中…</div>
+        <div id="arc-sidebar" class="arc-side"></div>
+      </aside>
+    </div>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>

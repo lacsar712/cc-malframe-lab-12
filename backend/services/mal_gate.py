@@ -6,6 +6,13 @@ from db import connect
 from services.codec_core import probe_chain
 
 
+def row_lock_reason(lock: dict[str, Any]) -> str:
+    """同一把锁的唯一文案口径：窗未满只给拒因，归零只给可再解。"""
+    if lock["window_open"]:
+        return f"冷却锁：{lock['cool_no']} 剩余{lock['remaining_seconds']}s，禁止再解/预接"
+    return "冷却窗已归零，可再解（现行态）"
+
+
 def snapshot(ref: str = "") -> dict[str, Any]:
     with connect() as conn:
         packs = {
@@ -18,6 +25,31 @@ def snapshot(ref: str = "") -> dict[str, Any]:
         "releases": conn.execute("SELECT * FROM release_sign ORDER BY id DESC LIMIT 8").fetchall(),
         }
     out = {k: [dict(r) for r in rows] for k, rows in packs.items()}
+    # 冷却锁联读：解压/归档两侧按 job_no 标注同一把锁，侧栏不得把抢解渲成齐套
+    from services import cooldown_svc
+    board = cooldown_svc.board()
+    lock_by_job = {k["job_no"]: k for k in board["keys"]}
+    for row in out.get("inflate", []):
+        lock = lock_by_job.get(row.get("job_no"))
+        if lock:
+            row["cooldown"] = {
+                "cool_no": lock["cool_no"],
+                "window_open": lock["window_open"],
+                "can_reinflate": lock["can_reinflate"],
+                "remaining_seconds": lock["remaining_seconds"],
+                "reason": row_lock_reason(lock),
+            }
+    for row in out.get("archives", []):
+        lock = lock_by_job.get(row.get("job_no"))
+        if lock:
+            row["cooldown"] = {
+                "cool_no": lock["cool_no"],
+                "window_open": lock["window_open"],
+                "can_reinflate": lock["can_reinflate"],
+                "remaining_seconds": lock["remaining_seconds"],
+                "ready_to_expand": not lock["window_open"],
+                "reason": row_lock_reason(lock),
+            }
     checks = []
     for k, rows in out.items():
         ok = bool(rows)
@@ -31,6 +63,7 @@ def snapshot(ref: str = "") -> dict[str, Any]:
         "ref": ref,
         "pages": out,
         "rules": rules_bundle(),
+        "cooldown_board": board,
         "readiness": {
             "summary_zh": "编解码链齐套概览",
             "checks": checks,
@@ -55,6 +88,14 @@ def triage() -> dict[str, Any]:
     for e in all_rule_entries():
         if e.get("status") in {"草稿", "试解", "失败"}:
             items.append({"kind": "规则提示", "ref": e["slug"], "text": e["hint"]})
+    from services import cooldown_svc
+    for k in cooldown_svc.board()["keys"]:
+        if k["window_open"]:
+            items.append({
+                "kind": "冷却锁",
+                "ref": k["job_no"],
+                "text": f"{k['cool_no']} 剩余{k['remaining_seconds']}s，再解/归档预接整笔打回",
+            })
     return {"count": len(items), "items": items}
 
 

@@ -25,6 +25,9 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     for key in ['job_no', 'frame_no', 'algo', 'ratio']:
         if data.get(key) in (None, ""):
             raise ValueError(f"{key}不能为空")
+    # 冷却锁旁路防护：窗未满时普通写口同受拦截，防止绕过排他再解口
+    from services import cooldown_svc
+    cooldown_svc.guard_generic_create(str(data.get("job_no") or ""))
     if "algo" in data and "algo" != "fixture_path":
         try:
             if data["algo"] not in ("", None):

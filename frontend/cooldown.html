@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>畸形字节流台 · 冷却窗 INF-COOL</title>
+  <link rel="stylesheet" href="/static/css/malframe.css" />
+</head>
+<body class="mf-shell">
+<nav class="mf-bottom"><span class="brand">畸形字节流台</span>
+<a href="/samples.html">样本入库</a><a href="/frames.html">帧解析</a><a href="/inflate.html">压缩解压</a><a href="/cooldown.html">冷却窗</a><a href="/archives.html">归档展开</a><a href="/checksums.html">校验核验</a><a href="/reports.html">对抗报告</a><a href="/releases.html">放行签发</a>
+<button type="button" id="btn-logout">退出</button></nav>
+  <div class="mf-main">
+    <header class="mf-head">
+      <h1>冷却窗 INF-COOL · 再解压倒排期</h1>
+      <p class="muted">窗未归零再解整笔打回（影子记账）；归零后排他放行并自动重开窗</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card">
+      <div class="card-head"><h2>内存红线指示</h2>
+        <button type="button" id="btn-mem-probe">连续采样窗内再解拦截</button></div>
+      <div id="mem-box" class="muted">加载中…</div>
+      <pre id="mem-out" class="mono"></pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>冷却窗详情（三面同亮）</h2>
+        <button type="button" id="btn-refresh">刷新</button></div>
+      <div id="cooldown-board"></div>
+    </section>
+
+    <section class="card">
+      <h2>再解写口（排他）</h2>
+      <form id="reinflate-form" class="grid-form" data-write-only>
+        <label>解压单号 job_no<input name="job_no" type="text" required /></label>
+        <label>frame_no（留空挂靠在册）<input name="frame_no" type="text" /></label>
+        <label>algo（留空挂靠在册）<input name="algo" type="text" /></label>
+        <label>ratio（留空挂靠在册）<input name="ratio" type="number" step="0.01" /></label>
+        <label>status<input name="status" type="text" value="正式" /></label>
+        <label>note<input name="note" type="text" /></label>
+        <button type="submit" data-write-only>提交再解</button>
+      </form>
+      <p class="muted">窗未满：后端返回 409 并只落影子账，按钮侧不产生任何正式行。</p>
+    </section>
+
+    <section class="card">
+      <h2>账实对账</h2>
+      <div id="recon-box" class="muted">加载中…</div>
+      <pre id="recon-out" class="mono"></pre>
+    </section>
+
+    <section class="card">
+      <h2>开窗（演示/值班）</h2>
+      <form id="open-form" class="row" data-write-only>
+        <label>job_no<input name="job_no" type="text" required /></label>
+        <label>窗长秒<input name="window_seconds" type="number" value="300" required /></label>
+        <button type="submit" data-write-only>开/重开冷却牌</button>
+      </form>
+    </section>
+  </div>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/cooldown.js"></script>
+</body>
+</html>

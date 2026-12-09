@@ -40,6 +40,29 @@ th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; f
 .chip.warn { background: #7f1d1d; color: #fecaca; }
 .chip.ok { background: #064e3b; color: #6ee7b7; }
 .status-pill { font-weight: 600; color: #5eead4; }
+/* 冷却窗 INF-COOL */
+.chip.lock { background: #7f1d1d; color: #fecaca; border: 1px solid var(--danger); }
+.chip.ready { background: #064e3b; color: #6ee7b7; border: 1px solid #34d399; }
+.chip.shadow { background: #451a03; color: #fcd34d; }
+.cool-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: #0f172a; }
+.cool-card.locked { border-color: var(--danger); box-shadow: 0 0 0 1px rgba(248,113,113,.25); }
+.cool-card.zeroed { border-color: #34d399; }
+.cool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+.cool-metric { background: var(--slate); border-radius: 8px; padding: 8px 10px; }
+.cool-metric b { color: #5eead4; font-size: 1.05rem; }
+.cool-reason { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #450a0a; color: #fecaca; font-size: .86rem; }
+.cool-reason.ok { background: #052e22; color: #6ee7b7; }
+.countdown { font-variant-numeric: tabular-nums; font-weight: 700; color: #fca5a5; font-size: 1.1rem; }
+.countdown.zero { color: #6ee7b7; }
+.mem-bar { height: 10px; border-radius: 999px; background: var(--slate); overflow: hidden; margin: 6px 0; }
+.mem-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #14b8a6, #34d399); }
+.mem-bar.danger > span { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+.mem-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.arc-side { border-left: 3px solid var(--teal); padding-left: 12px; }
+.arc-side.locked { border-left-color: var(--danger); }
+button[disabled], .mf-locked { opacity: .55; cursor: not-allowed; }
+.recon-ok { color: #6ee7b7; font-weight: 700; }
+.recon-bad { color: #fca5a5; font-weight: 700; }
 @media (max-width: 720px) {
   .mf-main { padding: 14px 10px 20px; }
   .mf-bottom { justify-content: flex-start; overflow-x: auto; }

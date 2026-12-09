@@ -104,6 +104,84 @@ window.MF = {
     bar.classList.remove("hidden");
     bar.classList.toggle("err", !!err);
     bar.textContent = String(msg && msg.message ? msg.message : msg);
+  },
+  // ---- 冷却窗 INF-COOL 统一渲染：单一事实源来自后端，前端只做二选一 ----
+  cooldownBadge(st) {
+    if (!st) return '<span class="chip">无冷却牌</span>';
+    // window_open 与 can_reinflate 互斥，同键绝不并写
+    if (st.window_open) {
+      return '<span class="chip lock">冷却锁 · ' + this.escape(st.cool_no || "INF-COOL") +
+        " · 剩 <span class='countdown'>" + (st.remaining_seconds | 0) + "s</span></span>";
+    }
+    return '<span class="chip ready">可再解 · 冷却窗已归零</span>';
+  },
+  cooldownReason(st) {
+    if (!st) return "";
+    if (st.window_open) {
+      return '<div class="cool-reason">再解拒因：冷却窗未归零，' +
+        "剩余 " + (st.remaining_seconds | 0) + "s，再解写口整笔打回（影子记账，不入正式表）</div>";
+    }
+    return '<div class="cool-reason ok">现行态：冷却窗已归零，可再解（排他放行后自动重开窗）</div>';
+  },
+  escape(s) { return String(s == null ? "" : s).replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
+  renderCooldownCard(el, st) {
+    if (!el) return;
+    const locked = !!st.window_open;
+    el.className = "cool-card " + (locked ? "locked" : "zeroed");
+    el.innerHTML =
+      "<div class='row' style='justify-content:space-between'>" +
+      "<strong>" + this.escape(st.job_no) + "</strong>" + this.cooldownBadge(st) + "</div>" +
+      "<div class='cool-grid'>" +
+      "<div class='cool-metric'>正式再解<br/><b>" + (st.formal_retry_total | 0) + "</b></div>" +
+      "<div class='cool-metric'>影子打回<br/><b>" + (st.shadow_retry_total | 0) + "</b></div>" +
+      "<div class='cool-metric'>窗长(s)<br/><b>" + (st.window_seconds | 0) + "</b></div>" +
+      "<div class='cool-metric'>剩余(s)<br/><b class='" + (locked ? "countdown" : "countdown zero") + "'>" +
+        (st.remaining_seconds | 0) + "</b></div></div>" + this.cooldownReason(st);
+  },
+  renderCooldownBoard(el, board) {
+    if (!el) return;
+    if (!board || !board.keys || !board.keys.length) {
+      el.innerHTML = "<p class='muted'>暂无冷却牌</p>";
+      return;
+    }
+    el.innerHTML = board.keys.map((k) => {
+      const locked = !!k.window_open;
+      return "<div class='cool-card " + (locked ? "locked" : "zeroed") + "'>" +
+        "<div class='row' style='justify-content:space-between'><strong>" + this.escape(k.job_no) +
+        "</strong>" + this.cooldownBadge(k) + "</div>" +
+        "<div class='cool-grid'>" +
+        "<div class='cool-metric'>正式再解<br/><b>" + (k.formal_retry_total | 0) + "</b></div>" +
+        "<div class='cool-metric'>影子打回<br/><b>" + (k.shadow_retry_total | 0) + "</b></div>" +
+        "<div class='cool-metric'>剩余(s)<br/><b>" + (k.remaining_seconds | 0) + "</b></div>" +
+        "<div class='cool-metric'>状态<br/><b>" + this.escape(k.status) + "</b></div></div>" +
+        this.cooldownReason(k) + "</div>";
+    }).join("");
+  },
+  renderMemIndicator(el, snap) {
+    if (!el || !snap) return;
+    const pct = Math.max(0, Math.min(100, (snap.rss_mb / snap.red_mb) * 100));
+    const danger = !!snap.over_red_line;
+    el.innerHTML = "<div class='mem-line'><strong>内存红线</strong>" +
+      "<span class='chip " + (danger ? "lock" : "ok") + "'>" +
+      (danger ? "越过红线" : "红线内") + "</span>" +
+      "<span class='mono'>RSS " + snap.rss_mb + "MB / 红线 " + snap.red_mb + "MB</span></div>" +
+      "<div class='mem-bar " + (danger ? "danger" : "") + "'><span style='width:" + pct + "%'></span></div>";
+  },
+  renderArcSidebar(el, board) {
+    if (!el) return;
+    const keys = (board && board.keys) || [];
+    if (!keys.length) { el.innerHTML = "<p class='muted'>无预接键</p>"; return; }
+    el.innerHTML = "<p class='muted'>归档预接侧栏 · 与解压台同一把冷却锁</p>" +
+      keys.map((k) => {
+        const locked = !!k.window_open;
+        return "<div class='arc-side " + (locked ? "locked" : "") + "' style='margin:8px 0'>" +
+          "<div class='row' style='justify-content:space-between'><strong>" + this.escape(k.job_no) +
+          "</strong>" + this.cooldownBadge(k) + "</div>" +
+          "<p class='muted' style='margin:4px 0'>预接下一层：" +
+          (locked ? "禁止渲染可展开齐套灯" : "可推进（现行态）") + "</p>" +
+          this.cooldownReason(k) + "</div>";
+      }).join("");
   }
 };
 MF.wireChrome();
